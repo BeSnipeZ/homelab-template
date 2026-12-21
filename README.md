@@ -97,7 +97,7 @@ Not included on purpose: anything hardware-specific (RGB keyboards, smart lights
 - The Telegram bot token goes to curl via stdin, not the command line, so other users cannot read it from `ps`. Backups and the dashboard database are created owner-only (`umask 077`).
 - `.env` is `chmod 600` on the Pi and restricted to your user on Windows. Kuma's data folder is `chmod 700` (its database holds notification tokens).
 - The `homelab` nftables table drops `LOCKED_PORTS` on every interface except `lo` and `tailscale0` — defence in depth if something binds to all interfaces. Undo: `sudo systemctl disable --now homelab-fw && sudo nft delete table inet homelab`.
-- `setup.sh` installs Node, Docker and Tailscale from their official install scripts (`deb.nodesource.com`, `get.docker.com`, `tailscale.com/install.sh`). Read them first if you prefer.
+- `setup.sh` installs Node, Docker and Tailscale from the vendors' signed apt repositories (`deb.nodesource.com`, `download.docker.com`, `pkgs.tailscale.com`), not by piping an install script into a root shell.
 
 ## Tests
 

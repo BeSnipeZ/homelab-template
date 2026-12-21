@@ -31,18 +31,29 @@ say "Packages"
 sudo apt-get update -qq
 sudo apt-get install -y -qq curl jq sqlite3 smartmontools nftables gettext-base ca-certificates python3 >/dev/null
 node_ok() { command -v node >/dev/null && node -e 'const [a,b]=process.versions.node.split(".").map(Number);process.exit(a>22||(a===22&&b>=13)?0:1)'; }
+# Vendor apt repositories instead of `curl | sh`: nothing downloaded runs as root, and apt checks
+# every package against the vendor's signing key. Key file .asc = armored, .gpg = binary.
+. /etc/os-release
+apt_repo() { # apt_repo NAME KEYFILE KEY_URL "URL SUITE COMPONENT"
+  sudo install -d -m 0755 /etc/apt/keyrings
+  sudo curl -fsSL -o "/etc/apt/keyrings/$2" "$3"
+  echo "deb [signed-by=/etc/apt/keyrings/$2] $4" | sudo tee "/etc/apt/sources.list.d/$1.list" >/dev/null
+  sudo apt-get update -qq
+}
 if ! node_ok; then
-  say "Node.js 22 (NodeSource)"
-  curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash - >/dev/null
+  say "Node.js 22 (NodeSource apt repository)"
+  apt_repo nodesource nodesource.asc https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key "https://deb.nodesource.com/node_22.x nodistro main"
   sudo apt-get install -y -qq nodejs >/dev/null
 fi
 if ! command -v docker >/dev/null; then
-  say "Docker (get.docker.com)"
-  curl -fsSL https://get.docker.com | sudo sh >/dev/null
+  say "Docker (Docker apt repository)"
+  apt_repo docker docker.asc https://download.docker.com/linux/debian/gpg "https://download.docker.com/linux/debian $VERSION_CODENAME stable"
+  sudo apt-get install -y -qq docker-ce docker-ce-cli containerd.io >/dev/null
 fi
 if ! command -v tailscale >/dev/null; then
-  say "Tailscale"
-  curl -fsSL https://tailscale.com/install.sh | sh
+  say "Tailscale (Tailscale apt repository)"
+  apt_repo tailscale tailscale.gpg "https://pkgs.tailscale.com/stable/debian/$VERSION_CODENAME.noarmor.gpg" "https://pkgs.tailscale.com/stable/debian $VERSION_CODENAME main"
+  sudo apt-get install -y -qq tailscale >/dev/null
 fi
 if ! tailscale status >/dev/null 2>&1; then
   say "Tailscale login: open the URL below and approve this device"
